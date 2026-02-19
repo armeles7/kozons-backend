@@ -1,12 +1,12 @@
 {
   "name": "kozons-backend",
   "version": "1.0.0",
-  "description": "Backend officiel KOZONS - Chat temps réel",
+  "description": "Backend KOZONS pour chat texte + audio en temps réel",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
-  "keywords": ["kozons", "chat", "websocket", "supabase"],
+  "keywords": ["kozons", "chat", "audio", "websocket", "supabase"],
   "author": "Armel Kadiane",
   "license": "ISC",
   "type": "commonjs",

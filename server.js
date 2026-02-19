@@ -5,6 +5,8 @@ const bodyParser = require('body-parser');
 const { createClient } = require('@supabase/supabase-js');
 const WebSocket = require('ws');
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 // =========================
 // CONFIGURATION
@@ -53,6 +55,41 @@ app.post('/verify-otp', (req, res) => {
 });
 
 // =========================
+// UPLOAD AUDIO
+// =========================
+
+app.post('/upload-audio', async (req, res) => {
+    try {
+        const { filename, contentBase64 } = req.body;
+        const buffer = Buffer.from(contentBase64, 'base64');
+
+        // Stockage local temporaire
+        const filepath = path.join(__dirname, filename);
+        fs.writeFileSync(filepath, buffer);
+
+        // Upload Supabase
+        const { data, error } = await supabase.storage
+            .from('audios')
+            .upload(filename, fs.createReadStream(filepath), { upsert: true });
+
+        // Supprimer fichier local
+        fs.unlinkSync(filepath);
+
+        if (error) {
+            console.error("Erreur Supabase Storage:", error);
+            return res.status(500).json({ success: false, error });
+        }
+
+        const publicURL = supabase.storage.from('audios').getPublicUrl(filename).data.publicUrl;
+        res.json({ success: true, url: publicURL });
+
+    } catch (err) {
+        console.error("Erreur upload audio:", err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// =========================
 // SERVEUR HTTP + WEBSOCKET
 // =========================
 
@@ -66,7 +103,6 @@ wss.on('connection', (ws) => {
         try {
             const msg = JSON.parse(data.toString());
 
-            // Validation minimale
             if (!msg.content || !msg.sender_id) return;
 
             // Stockage Supabase
@@ -102,7 +138,6 @@ wss.on('connection', (ws) => {
 // =========================
 
 const PORT = process.env.PORT || 3000;
-
 server.listen(PORT, () => {
-    console.log("✅ KOZONS serveur en ligne sur port " + PORT);
+    console.log(`✅ KOZONS serveur en ligne sur port ${PORT}`);
 });
